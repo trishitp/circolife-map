@@ -46,33 +46,31 @@ export default function ActivityPanel({
 
   return (
     <div className="page-panel activity-panel">
-      <div className="page-head">
+      <div className="page-head page-head--tight">
         <div>
           <h1>Activity</h1>
-          <p>
-            Review check-ins against meetings — compare teams or replay one day on the map.
-          </p>
+          <p>Compare teams or replay one day’s check-ins.</p>
         </div>
         <div className="activity-head-actions">
           <div className="activity-mode-tabs" role="tablist" aria-label="Activity mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'compare'}
-            className={`btn ${mode === 'compare' ? '' : 'ghost'}`}
-            onClick={() => setModePersist('compare')}
-          >
-            Compare
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'walk'}
-            className={`btn ${mode === 'walk' ? '' : 'ghost'}`}
-            onClick={() => setModePersist('walk')}
-          >
-            Day walk
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'compare'}
+              className={`btn ${mode === 'compare' ? '' : 'ghost'}`}
+              onClick={() => setModePersist('compare')}
+            >
+              Compare
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'walk'}
+              className={`btn ${mode === 'walk' ? '' : 'ghost'}`}
+              onClick={() => setModePersist('walk')}
+            >
+              Day walk
+            </button>
           </div>
           {onPlanRoute && (
             <button

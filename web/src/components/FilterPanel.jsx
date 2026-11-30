@@ -151,10 +151,10 @@ function withSelectedFirst(visible, selected) {
 
 const SECTION_OPEN_KEY = 'circo.filterSectionOpen';
 const DEFAULT_SECTIONS = {
-  userStatus: true,
+  userStatus: false,
   role: false,
   owner: false,
-  territory: true,
+  territory: false,
   source: false,
 };
 

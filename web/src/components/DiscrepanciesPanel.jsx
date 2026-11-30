@@ -27,14 +27,14 @@ function SourceDots({ present = [] }) {
 }
 
 function fmtKm(v) {
-  if (v == null || Number.isNaN(Number(v))) return 'â€”';
+  if (v == null || Number.isNaN(Number(v))) return '—';
   const n = Number(v);
   if (n < 1) return `${Math.round(n * 1000)} m`;
   return `${n.toFixed(1)} km`;
 }
 
 function fmtCoord(lat, lng) {
-  if (lat == null || lng == null) return 'â€”';
+  if (lat == null || lng == null) return '—';
   return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
 }
 
@@ -147,18 +147,20 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
     }
   }
 
+  const filtersActive = Boolean(q || territory || sourceMissing || minKm);
+
   return (
     <div className="page-panel disc-panel">
-      <header className="page-head">
+      <header className="page-head page-head--tight">
         <div>
           <h1>Discrepancies</h1>
-          <p>
-            Records where MapMyIndia, billing, shipping, and field check-ins do not agree.
-          </p>
+          <p>Where MapMyIndia, billing, shipping, and check-ins disagree.</p>
         </div>
-        <button type="button" className="btn" onClick={exportCsv}>
-          Export CSV
-        </button>
+        <div className="activity-head-actions">
+          <button type="button" className="btn ghost sm" onClick={exportCsv}>
+            Export CSV
+          </button>
+        </div>
       </header>
 
       {error && <div className="banner err">{error}</div>}
@@ -179,8 +181,8 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
                 {(summary.bySeverity[sev] || 0).toLocaleString('en-IN')}
               </span>
               <span className="stat-sub">
-                {sev === 'alert' && `â‰¥ ${summary.thresholds.alertKm} km`}
-                {sev === 'watch' && `â‰¥ ${summary.thresholds.watchKm} km or pin mismatch`}
+                {sev === 'alert' && `= ${summary.thresholds.alertKm} km`}
+                {sev === 'watch' && `= ${summary.thresholds.watchKm} km or pin mismatch`}
                 {sev === 'ok' && 'sources agree'}
               </span>
             </button>
@@ -195,59 +197,74 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
         </div>
       )}
 
-      {summary?.topConflictPairs?.length > 0 && (
-        <section className="soft-block">
-          <h2>Most common conflicts</h2>
-          <ul className="reason-list">
-            {summary.topConflictPairs.map((p) => (
-              <li key={p.pair}>
-                <span className="layer-chip">{p.n}</span>
-                <span className="reason-text">{p.pair}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="page-controls">
+        <div className="toolbar activity-toolbar">
+          <div className="activity-field activity-field--grow">
+            <label className="activity-field-label" htmlFor="disc-search">Search</label>
+            <input
+              id="disc-search"
+              className="input"
+              placeholder="Name, owner, territory, or ID"
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setOffset(0); }}
+            />
+          </div>
+          <div className="activity-field">
+            <label className="activity-field-label" htmlFor="disc-territory">Territory</label>
+            <input
+              id="disc-territory"
+              className="input"
+              placeholder="Any"
+              value={territory}
+              onChange={(e) => { setTerritory(e.target.value); setOffset(0); }}
+            />
+          </div>
+          <div className="activity-field">
+            <label className="activity-field-label" htmlFor="disc-missing">Missing</label>
+            <select
+              id="disc-missing"
+              className="input"
+              value={sourceMissing}
+              onChange={(e) => { setSourceMissing(e.target.value); setOffset(0); }}
+            >
+              <option value="">Any source</option>
+              {Object.entries(SOURCE_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>Missing {v}</option>
+              ))}
+            </select>
+          </div>
+          <div className="activity-field">
+            <label className="activity-field-label" htmlFor="disc-minkm">Min km</label>
+            <input
+              id="disc-minkm"
+              className="input"
+              type="number"
+              min="0"
+              step="0.5"
+              placeholder="0"
+              value={minKm}
+              onChange={(e) => { setMinKm(e.target.value); setOffset(0); }}
+            />
+          </div>
+        </div>
 
-      <div className="toolbar">
-        <input
-          className="input"
-          placeholder="Search name, owner, territory, or ID"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setOffset(0); }}
-        />
-        <input
-          className="input"
-          style={{ flex: '0 0 140px' }}
-          placeholder="Territory"
-          value={territory}
-          onChange={(e) => { setTerritory(e.target.value); setOffset(0); }}
-        />
-        <select
-          className="input"
-          style={{ flex: '0 0 160px' }}
-          value={sourceMissing}
-          onChange={(e) => { setSourceMissing(e.target.value); setOffset(0); }}
-        >
-          <option value="">Any missing source</option>
-          {Object.entries(SOURCE_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>Missing {v}</option>
-          ))}
-        </select>
-        <input
-          className="input"
-          style={{ flex: '0 0 120px' }}
-          type="number"
-          min="0"
-          step="0.5"
-          placeholder="Min km"
-          value={minKm}
-          onChange={(e) => { setMinKm(e.target.value); setOffset(0); }}
-        />
+        {summary?.topConflictPairs?.length > 0 && (
+          <details className="routes-advanced-tools">
+            <summary>Most common conflicts{filtersActive ? ' · filters on' : ''}</summary>
+            <ul className="reason-list page-controls-insight">
+              {summary.topConflictPairs.map((p) => (
+                <li key={p.pair}>
+                  <span className="layer-chip">{p.n}</span>
+                  <span className="reason-text">{p.pair}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
 
-      <div className="table-wrap">
-        <table className="data-table">
+      <div className={`soft-block activity-table-wrap ${loading ? 'is-loading' : ''}`}>
+        <table className="data-table activity-table">
           <thead>
             <tr>
               <th>Entity</th>
@@ -260,11 +277,8 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr><td colSpan={7} className="muted">Loadingâ€¦</td></tr>
-            )}
             {!loading && rows.length === 0 && (
-              <tr><td colSpan={7} className="muted">No records match these filters.</td></tr>
+              <tr><td colSpan={7} className="empty">No records match these filters.</td></tr>
             )}
             {rows.map((r) => (
               <tr key={`${r.entity_layer}-${r.entity_id}`}>
@@ -277,10 +291,10 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
                     {r.owner_name && <span className="muted block">{r.owner_name}</span>}
                   </div>
                 </td>
-                <td>{r.territory || 'â€”'}</td>
+                <td>{r.territory || '—'}</td>
                 <td><SourceDots present={r.present} /></td>
                 <td className="mono">{fmtKm(r.max_spread_km)}</td>
-                <td>{r.worst_pair || 'â€”'}</td>
+                <td>{r.worst_pair || '—'}</td>
                 <td><span className={`sev-pill ${r.severity}`}>{r.severity}</span></td>
                 <td className="row-actions">
                   <button type="button" className="btn ghost sm" onClick={() => openDetail(r)}>
@@ -303,11 +317,44 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
             ))}
           </tbody>
         </table>
+
+        <div className="activity-mobile-list">
+          {rows.map((r) => (
+            <article key={`m-${r.entity_layer}-${r.entity_id}`} className="activity-mobile-card">
+              <div className="activity-mobile-card-head">
+                <span className={`layer-chip ${r.entity_layer}`}>
+                  {LAYER_LABEL[r.entity_layer] || r.entity_layer}
+                </span>
+                <span className={`sev-pill ${r.severity}`}>{r.severity}</span>
+              </div>
+              <strong>{r.title || r.entity_id}</strong>
+              <p className="muted">
+                {[r.territory, r.owner_name, r.worst_pair, fmtKm(r.max_spread_km)].filter(Boolean).join(' · ')}
+              </p>
+              <div className="activity-mobile-card-acts">
+                <button type="button" className="btn ghost sm" onClick={() => openDetail(r)}>Detail</button>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  onClick={() => jumpMap(r.entity_layer, r.entity_id, r.territory)}
+                >
+                  Map
+                </button>
+                {r.crm_url && (
+                  <a className="btn ghost sm" href={r.crm_url} target="_blank" rel="noreferrer">CRM</a>
+                )}
+              </div>
+            </article>
+          ))}
+          {!loading && rows.length === 0 && (
+            <p className="empty muted">No records match these filters.</p>
+          )}
+        </div>
       </div>
 
       <div className="pager">
         <span className="muted">
-          {total.toLocaleString('en-IN')} rows Â· page {Math.floor(offset / limit) + 1}
+          {total.toLocaleString('en-IN')} rows · page {Math.floor(offset / limit) + 1}
         </span>
         <div className="pager-btns">
           <button
@@ -329,6 +376,14 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
         </div>
       </div>
 
+      <details className="activity-footnote-wrap">
+        <summary className="activity-footnote-toggle">How severity works</summary>
+        <p className="muted">
+          Alert and Watch use distance thresholds between location sources. Aligned means
+          MapMyIndia, billing, shipping, and check-ins agree within tolerance.
+        </p>
+      </details>
+
       {(detail || detailLoading) && (
         <div className="disc-drawer-backdrop" onClick={() => setDetail(null)} role="presentation">
           <aside
@@ -337,15 +392,15 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
             role="dialog"
             aria-label="Discrepancy detail"
           >
-            <header className="disc-drawer-head">
+            <header className="disc-drawer-head page-head--tight">
               <div>
                 <h2>{disc?.title || detail?.mapPoint?.title || 'Detail'}</h2>
                 <p className="muted">
-                  {disc?.entity_layer || ''} Â· {disc?.entity_id || ''}
+                  {disc?.entity_layer || ''} · {disc?.entity_id || ''}
                   {disc?.severity && (
-                    <> Â· <span className={`sev-pill ${disc.severity}`}>{disc.severity}</span></>
+                    <> · <span className={`sev-pill ${disc.severity}`}>{disc.severity}</span></>
                   )}
-                  {disc?.max_spread_km != null && <> Â· max {fmtKm(disc.max_spread_km)}</>}
+                  {disc?.max_spread_km != null && <> · max {fmtKm(disc.max_spread_km)}</>}
                 </p>
               </div>
               <button type="button" className="btn ghost sm" onClick={() => setDetail(null)}>
@@ -353,7 +408,7 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
               </button>
             </header>
 
-            {detailLoading && <p className="muted">Loading location sourcesâ€¦</p>}
+            {detailLoading && <p className="muted">Loading location sources…</p>}
 
             {!detailLoading && disc && (
               <>
@@ -388,7 +443,7 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
                   })}
                 </div>
 
-                <section className="soft-block">
+                <section className="soft-block disc-drawer-block">
                   <h2>Pairwise distances</h2>
                   <div className="pair-grid">
                     {[
@@ -408,14 +463,14 @@ export default function DiscrepanciesPanel({ onFocusMap, initialSearch = '', ini
                 </section>
 
                 {Array.isArray(signalsBySource.checkin) && signalsBySource.checkin.length > 1 && (
-                  <section className="soft-block">
+                  <section className="soft-block disc-drawer-block">
                     <h2>All check-ins ({signalsBySource.checkin.length})</h2>
                     <ul className="reason-list">
                       {signalsBySource.checkin.map((c) => (
                         <li key={c.meeting_id || c.record_ts}>
                           <span className="mono">{fmtCoord(c.lat, c.lng)}</span>
                           <span className="reason-text">
-                            {c.meeting_id || 'meeting'} Â· {c.precision}
+                            {c.meeting_id || 'meeting'} · {c.precision}
                           </span>
                         </li>
                       ))}

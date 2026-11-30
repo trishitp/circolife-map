@@ -85,10 +85,10 @@ export default function AdminPanel({ me, markerStyle, onMarkerStyle }) {
 
   return (
     <div className="page-panel admin-panel">
-      <header className="page-head">
+      <header className="page-head page-head--tight">
         <div>
           <h1>Admin</h1>
-          <p>Sync CRM data, manage geocodes, users, and estimated Maps API spend.</p>
+          <p>Sync, geocodes, users, and Maps API spend.</p>
         </div>
       </header>
 
@@ -108,11 +108,29 @@ export default function AdminPanel({ me, markerStyle, onMarkerStyle }) {
         <div className="banner err">Job failed: {job.error}</div>
       )}
 
-      <ApiCostPanel />
-      <UsersAdmin me={me} />
+      <div className="help-toc soft-block admin-toc">
+        <strong>On this page</strong>
+        <nav className="help-toc-links">
+          <a href="#admin-cost">API cost</a>
+          <a href="#admin-users">Users</a>
+          <a href="#admin-map">Map display</a>
+          <a href="#admin-zoho">Zoho</a>
+          <a href="#admin-coverage">Coverage</a>
+          <a href="#admin-sync">Sync</a>
+        </nav>
+      </div>
 
-      <section className="soft-block map-style-admin">
-        <h2>Map display</h2>
+      <div id="admin-cost">
+        <ApiCostPanel />
+      </div>
+      <div id="admin-users">
+        <UsersAdmin me={me} />
+      </div>
+
+      <section id="admin-map" className="soft-block map-style-admin">
+        <div className="help-section-head">
+          <h2>Map display</h2>
+        </div>
         <p className="muted">
           How pins render for everyone on the map. Cluster circles grow with count and
           overstate reach; pins and heat stay on real locations.
@@ -148,15 +166,17 @@ export default function AdminPanel({ me, markerStyle, onMarkerStyle }) {
 
       {dash && (
         <>
-          <section className="soft-block">
-            <h2>Zoho connection</h2>
+          <section id="admin-zoho" className="soft-block">
+            <div className="help-section-head">
+              <h2>Zoho connection</h2>
+            </div>
             <p className="muted">
-              Access tokens refresh automatically. If the connection is revoked, generate a
-              Self Client code at{' '}
+              Access tokens refresh automatically. If the connection is revoked, open{' '}
               <a href="https://api-console.zoho.in/" target="_blank" rel="noreferrer">
                 api-console.zoho.in
               </a>
-              {' '}(scope: <code>ZohoAnalytics.fullaccess.all</code>) and exchange it here.
+              {' '}Self Client (scope: <code>ZohoAnalytics.fullaccess.all</code>), generate
+              tokens, and paste the full JSON response here — not the refresh token alone.
             </p>
             <div className="meta-row">
               <span>
@@ -180,58 +200,74 @@ export default function AdminPanel({ me, markerStyle, onMarkerStyle }) {
                 </span>
               )}
             </div>
+            {zoho?.accessValid && zoho?.refreshBroken && (
+              <div className="banner warn">
+                Access token works, but refresh failed — regenerate tokens from the same
+                Self Client as ZOHO_CLIENT_ID in server/.env, then paste the JSON here.
+              </div>
+            )}
             {zoho?.error && <div className="banner err">{zoho.error}</div>}
-            <div className="btn-row" style={{ marginTop: 10 }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={async () => {
-                  setError(null); setMsg(null);
-                  try {
-                    const z = await refreshZohoToken();
-                    setZoho(z);
-                    setMsg('Zoho access token refreshed');
-                  } catch (e) {
-                    setError(e.message);
-                    load();
-                  }
-                }}
-              >
-                Refresh access token
-              </button>
-            </div>
-            <div className="toolbar" style={{ marginTop: 12 }}>
-              <input
-                className="input"
-                placeholder="Paste Zoho grant code (one-time re-auth)"
-                value={authCode}
-                onChange={(e) => setAuthCode(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn ghost"
-                disabled={!authCode.trim()}
-                onClick={async () => {
-                  setError(null); setMsg(null);
-                  try {
-                    const z = await exchangeZohoCode(authCode.trim());
-                    setZoho(z);
-                    setAuthCode('');
-                    setMsg(z.hasRefresh
-                      ? 'New refresh token saved to .env'
-                      : 'Access token obtained (no refresh token in response)');
-                  } catch (e) {
-                    setError(e.message);
-                  }
-                }}
-              >
-                Exchange code
-              </button>
+            <div className="page-controls admin-zoho-controls">
+              <div className="toolbar activity-toolbar">
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={async () => {
+                    setError(null); setMsg(null);
+                    try {
+                      const z = await refreshZohoToken();
+                      setZoho(z);
+                      setMsg('Zoho access token refreshed');
+                    } catch (e) {
+                      setError(e.message);
+                      load();
+                    }
+                  }}
+                >
+                  Refresh access token
+                </button>
+                <div className="activity-field activity-field--grow">
+                  <label className="activity-field-label" htmlFor="zoho-token-paste">Install</label>
+                  <input
+                    id="zoho-token-paste"
+                    className="input"
+                    placeholder='Token JSON {"access_token":...} or grant code'
+                    value={authCode}
+                    onChange={(e) => setAuthCode(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  disabled={!authCode.trim()}
+                  onClick={async () => {
+                    setError(null); setMsg(null);
+                    try {
+                      const pasted = authCode.trim();
+                      const z = await exchangeZohoCode(pasted);
+                      setZoho(z);
+                      setAuthCode('');
+                      setMsg(z.accessValid
+                        ? 'Zoho tokens installed'
+                        : z.hasRefresh
+                          ? 'Refresh token saved — click Refresh access token'
+                          : 'Access token obtained (no refresh token in response)');
+                    } catch (e) {
+                      setError(e.message);
+                      load();
+                    }
+                  }}
+                >
+                  Install tokens
+                </button>
+              </div>
             </div>
           </section>
 
-          <section className="soft-block">
-            <h2>Coverage</h2>
+          <section id="admin-coverage" className="soft-block">
+            <div className="help-section-head">
+              <h2>Coverage</h2>
+            </div>
             <div className="table-wrap">
               <table className="data-table compact">
                 <thead>
@@ -358,8 +394,10 @@ export default function AdminPanel({ me, markerStyle, onMarkerStyle }) {
             </div>
           </section>
 
-          <section className="soft-block">
-            <h2>Operations</h2>
+          <section id="admin-sync" className="soft-block">
+            <div className="help-section-head">
+              <h2>Operations</h2>
+            </div>
             <p className="muted admin-sync-age">
               Last successful sync:{' '}
               <strong>

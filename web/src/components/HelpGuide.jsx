@@ -6,12 +6,11 @@ export default function HelpGuide({ onOpenTab, isAdmin = false }) {
 
   return (
     <div className="page-panel help-panel">
-      <div className="page-head">
+      <div className="page-head page-head--tight">
         <div>
           <h1>Help</h1>
           <p>
-            Circolife Maps places CRM leads, accounts, meetings, and assets on a shared
-            India map so field teams can trust locations, plan routes, and coach visits.
+            Place CRM records on the map, trust locations, plan routes, and coach visits.
           </p>
         </div>
       </div>

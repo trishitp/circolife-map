@@ -8,13 +8,10 @@ export default function RoutesPanel({
 }) {
   return (
     <div className="page-panel activity-panel routes-panel">
-      <div className="page-head">
+      <div className="page-head page-head--tight">
         <div>
           <h1>Routes</h1>
-          <p>
-            Build tomorrow’s run: meetings, nearby drop-ins, drive times, and a share link
-            for the field agent (no sign-in needed).
-          </p>
+          <p>Plan the day, get drive times, share a private field link.</p>
         </div>
         {onReviewDay && (
           <button

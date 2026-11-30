@@ -148,49 +148,42 @@ export default function RmWalkView({ options = {}, initialOwner, initialDate, on
 
   return (
     <div className="activity-walk">
-      <div className="toolbar activity-toolbar">
-        <div className="activity-field activity-date-field">
-          <label htmlFor="walk-date">Date (IST)</label>
-          <div className="activity-date-row">
-            <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, -1))} aria-label="Previous day">‹</button>
-            <input
-              id="walk-date"
-              className="input"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-            <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, 1))} aria-label="Next day">›</button>
+      <div className="page-controls">
+        <div className="toolbar activity-toolbar">
+          <div className="activity-field activity-date-field">
+            <label htmlFor="walk-date">Date (IST)</label>
+            <div className="activity-date-row">
+              <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, -1))} aria-label="Previous day">‹</button>
+              <input
+                id="walk-date"
+                className="input"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+              <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, 1))} aria-label="Next day">›</button>
+            </div>
           </div>
         </div>
+        <PeopleFilters
+          options={options}
+          userStatus={userStatus}
+          onUserStatus={setUserStatus}
+          role={role}
+          onRole={setRole}
+          owner={owner}
+          onOwner={setOwner}
+          ownerQ={ownerQ}
+          onOwnerQ={setOwnerQ}
+          ownerMode="single"
+          territory={territory}
+          onTerritory={setTerritory}
+        />
       </div>
-      <PeopleFilters
-        options={options}
-        userStatus={userStatus}
-        onUserStatus={setUserStatus}
-        role={role}
-        onRole={setRole}
-        owner={owner}
-        onOwner={setOwner}
-        ownerQ={ownerQ}
-        onOwnerQ={setOwnerQ}
-        ownerMode="single"
-        territory={territory}
-        onTerritory={setTerritory}
-      />
 
       {owner && onPlanRoute && (
         <div className="walk-action-bar">
-          <span className="muted">
-            Coach done?
-            {' '}
-            <strong>Plan the next day</strong>
-            {' '}
-            for
-            {' '}
-            {owner}
-            .
-          </span>
+          <span className="muted">Plan ahead for {owner}</span>
           <button
             type="button"
             className="btn sm"

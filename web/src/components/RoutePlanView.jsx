@@ -544,119 +544,110 @@ export default function RoutePlanView({
 
   return (
     <div className="routes-plan">
-      <div className="toolbar activity-toolbar routes-toolbar routes-toolbar-primary">
-        <div className="activity-field activity-date-field">
-          <label htmlFor="route-date">Date (IST)</label>
-          <div className="activity-date-row">
-            <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, -1))} aria-label="Previous day">‹</button>
-            <input
-              id="route-date"
-              className="input"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-            <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, 1))} aria-label="Next day">›</button>
-          </div>
-        </div>
-        <div className="activity-field">
-          <label htmlFor="route-depart">Start time</label>
-          <input
-            id="route-depart"
-            className="input"
-            type="time"
-            value={departTime}
-            onChange={(e) => { setDepartTime(e.target.value); markStale(); }}
-          />
-        </div>
-      </div>
-      <details className="routes-advanced-tools soft-block">
-        <summary>Drive & nearby options</summary>
-        <div className="toolbar activity-toolbar routes-toolbar">
-          <div className="activity-field">
-            <label htmlFor="route-origin">Start from</label>
-            <select
-              id="route-origin"
-              className="input"
-              value={origin?.source || ''}
-              onChange={(e) => onSelectOrigin(e.target.value)}
-              disabled={!originOptions.length}
-            >
-              {!originOptions.length && <option value="">No start point yet</option>}
-              {originOptions.map((o) => (
-                <option key={o.source} value={o.source}>{o.label}</option>
-              ))}
-              {origin?.source === 'saved' && (
-                <option value="saved">{origin.label || 'Saved origin'}</option>
-              )}
-            </select>
-          </div>
-          <div className="activity-field">
-            <label htmlFor="route-radius">Nearby km</label>
-            <input
-              id="route-radius"
-              className="input"
-              type="number"
-              min={0.5}
-              max={25}
-              step={0.5}
-              value={radiusKm}
-              onChange={(e) => setRadiusKm(Number(e.target.value) || 3)}
-            />
-          </div>
-          <div className="activity-field">
-            <label>Order</label>
-            <div className="route-mode-toggle" role="group" aria-label="Route order">
-              <button
-                type="button"
-                className={`btn sm ${lockOrder ? '' : 'ghost'}`}
-                onClick={() => { setLockOrder(true); markStale(); }}
-              >
-                Keep times
-              </button>
-              <button
-                type="button"
-                className={`btn sm ${lockOrder ? 'ghost' : ''}`}
-                onClick={() => { setLockOrder(false); markStale(); }}
-              >
-                Shortest drive
-              </button>
+      <div className="page-controls">
+        <div className="toolbar activity-toolbar routes-toolbar routes-toolbar-primary">
+          <div className="activity-field activity-date-field">
+            <label htmlFor="route-date">Date (IST)</label>
+            <div className="activity-date-row">
+              <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, -1))} aria-label="Previous day">‹</button>
+              <input
+                id="route-date"
+                className="input"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+              <button type="button" className="btn ghost sm" onClick={() => setDate((d) => shiftDate(d, 1))} aria-label="Next day">›</button>
             </div>
           </div>
+          <div className="activity-field">
+            <label htmlFor="route-depart">Start time</label>
+            <input
+              id="route-depart"
+              className="input"
+              type="time"
+              value={departTime}
+              onChange={(e) => { setDepartTime(e.target.value); markStale(); }}
+            />
+          </div>
         </div>
-      </details>
-      <PeopleFilters
-        options={options}
-        userStatus={userStatus}
-        onUserStatus={setUserStatus}
-        role={role}
-        onRole={setRole}
-        owner={owner}
-        onOwner={setOwner}
-        ownerQ={ownerQ}
-        onOwnerQ={setOwnerQ}
-        ownerMode="single"
-        territory={territory}
-        onTerritory={setTerritory}
-        source={source}
-        onSource={setSource}
-        showSource
-      />
+        <details className="routes-advanced-tools">
+          <summary>Drive & nearby options</summary>
+          <div className="toolbar activity-toolbar routes-toolbar">
+            <div className="activity-field">
+              <label htmlFor="route-origin">Start from</label>
+              <select
+                id="route-origin"
+                className="input"
+                value={origin?.source || ''}
+                onChange={(e) => onSelectOrigin(e.target.value)}
+                disabled={!originOptions.length}
+              >
+                {!originOptions.length && <option value="">No start point yet</option>}
+                {originOptions.map((o) => (
+                  <option key={o.source} value={o.source}>{o.label}</option>
+                ))}
+                {origin?.source === 'saved' && (
+                  <option value="saved">{origin.label || 'Saved origin'}</option>
+                )}
+              </select>
+            </div>
+            <div className="activity-field">
+              <label htmlFor="route-radius">Nearby km</label>
+              <input
+                id="route-radius"
+                className="input"
+                type="number"
+                min={0.5}
+                max={25}
+                step={0.5}
+                value={radiusKm}
+                onChange={(e) => setRadiusKm(Number(e.target.value) || 3)}
+              />
+            </div>
+            <div className="activity-field">
+              <label>Order</label>
+              <div className="route-mode-toggle" role="group" aria-label="Route order">
+                <button
+                  type="button"
+                  className={`btn sm ${lockOrder ? '' : 'ghost'}`}
+                  onClick={() => { setLockOrder(true); markStale(); }}
+                >
+                  Keep times
+                </button>
+                <button
+                  type="button"
+                  className={`btn sm ${lockOrder ? 'ghost' : ''}`}
+                  onClick={() => { setLockOrder(false); markStale(); }}
+                >
+                  Shortest drive
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+        <PeopleFilters
+          options={options}
+          userStatus={userStatus}
+          onUserStatus={setUserStatus}
+          role={role}
+          onRole={setRole}
+          owner={owner}
+          onOwner={setOwner}
+          ownerQ={ownerQ}
+          onOwnerQ={setOwnerQ}
+          ownerMode="single"
+          territory={territory}
+          onTerritory={setTerritory}
+          source={source}
+          onSource={setSource}
+          showSource
+        />
+      </div>
 
       {owner && onReviewDay && (
         <div className="walk-action-bar">
-          <span className="muted">
-            Already happened?
-            {' '}
-            Replay check-ins for
-            {' '}
-            {owner}
-            {' '}
-            on
-            {' '}
-            {date}
-            .
-          </span>
+          <span className="muted">Replay {owner} · {date}</span>
           <button
             type="button"
             className="btn ghost sm"

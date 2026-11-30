@@ -56,7 +56,9 @@ export default function ApiCostPanel() {
   if (!data && !error) {
     return (
       <section className="soft-block">
-        <h2>API cost</h2>
+        <div className="help-section-head">
+          <h2>API cost</h2>
+        </div>
         <p className="muted">Loading usage…</p>
       </section>
     );
@@ -67,7 +69,9 @@ export default function ApiCostPanel() {
 
   return (
     <section className="soft-block api-cost">
-      <h2>API cost</h2>
+      <div className="help-section-head">
+        <h2>API cost</h2>
+      </div>
       <p className="muted">
         Estimated spend from Maps API calls this app logs. This is not a Google Cloud invoice.
         Most spend is usually geocoding — avoid “Retry failed addresses” unless you intend to pay

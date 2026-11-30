@@ -141,18 +141,52 @@ function recordFailure(e) {
   const { hardInvalid: hard, backoffMs } = classifyFailure(e.zoho, e.message);
   hardInvalid = hard || hardInvalid;
   failUntil = Date.now() + backoffMs;
-  clearDiskCache();
+  // Keep a still-valid access token so sync can continue until it expires
+  if (!(accessToken && Date.now() < accessExp - 5_000)) {
+    clearDiskCache();
+  }
   console.warn(`[zoho] refresh failed; backoff ${Math.round(backoffMs / 1000)}s — ${e.message}`);
 }
 
-async function refreshAccessToken() {
+/** Re-read Zoho OAuth fields from .env (Admin refresh / after manual edits). */
+function reloadZohoCredsFromEnv() {
+  try {
+    if (!fs.existsSync(ENV_PATH)) return;
+    const text = fs.readFileSync(ENV_PATH, 'utf8');
+    const pick = (key) => {
+      const m = text.match(new RegExp(`^${key}=(.*)$`, 'm'));
+      return m ? m[1].trim() : '';
+    };
+    const refresh = pick('ZOHO_REFRESH_TOKEN');
+    const clientId = pick('ZOHO_CLIENT_ID');
+    const clientSecret = pick('ZOHO_CLIENT_SECRET');
+    if (refresh) cfg.zoho.refreshToken = refresh;
+    if (clientId) cfg.zoho.clientId = clientId;
+    if (clientSecret) cfg.zoho.clientSecret = clientSecret;
+  } catch (e) {
+    console.warn('[zoho] could not reload .env:', e.message);
+  }
+}
+
+export function clearZohoBackoff() {
+  failUntil = 0;
+  hardInvalid = false;
+  lastFailMsg = null;
+  lastFailAt = 0;
+}
+
+async function refreshAccessToken({ bypassBackoff = false } = {}) {
+  if (bypassBackoff) {
+    clearZohoBackoff();
+    reloadZohoCredsFromEnv();
+  }
   if (!cfg.zoho.refreshToken) {
     throw new Error('ZOHO_REFRESH_TOKEN is not set');
   }
   if (!cfg.zoho.clientId || !cfg.zoho.clientSecret) {
     throw new Error('ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET required');
   }
-  if (Date.now() < failUntil) {
+  if (!bypassBackoff && Date.now() < failUntil) {
     const wait = Math.ceil((failUntil - Date.now()) / 1000);
     const err = new Error(
       (hardInvalid
@@ -178,6 +212,43 @@ async function refreshAccessToken() {
     e.hardInvalid = hardInvalid;
     throw e;
   }
+}
+
+/**
+ * Install tokens from Zoho API Console Self Client "Generate" JSON
+ * (access_token + refresh_token). Does not call Zoho — just seeds cache + .env.
+ */
+export function installTokenBundle(j = {}) {
+  const access = j.access_token || j.accessToken || null;
+  const refresh = j.refresh_token || j.refreshToken || null;
+  if (!access && !refresh) {
+    throw new Error('access_token or refresh_token required');
+  }
+  lastFailAt = 0;
+  lastFailMsg = null;
+  failUntil = 0;
+  hardInvalid = false;
+
+  if (access) {
+    accessToken = access;
+    accessExp = Date.now() + (Number(j.expires_in) || 3600) * 1000;
+    saveDiskCache();
+  }
+  if (refresh && refresh !== cfg.zoho.refreshToken) {
+    cfg.zoho.refreshToken = refresh;
+    try {
+      persistEnvUpdates({ ZOHO_REFRESH_TOKEN: refresh });
+    } catch (e) {
+      console.warn('[zoho] could not write refresh token:', e.message);
+    }
+  } else if (refresh) {
+    cfg.zoho.refreshToken = refresh;
+  }
+  return {
+    ok: true,
+    hasRefresh: Boolean(cfg.zoho.refreshToken),
+    expiresIn: j.expires_in || null,
+  };
 }
 
 /**
@@ -249,7 +320,9 @@ export async function getAccessToken({ force = false } = {}) {
     return accessToken;
   }
   if (!refreshInflight) {
-    refreshInflight = refreshAccessToken()
+    // Admin "Refresh access token" (force) always hits Zoho once — ignore backoff
+    // and re-read .env so a newly saved refresh token is used immediately.
+    refreshInflight = refreshAccessToken({ bypassBackoff: force })
       .finally(() => { refreshInflight = null; });
   }
   return refreshInflight;
@@ -320,9 +393,13 @@ export function zohoAuthStatus() {
     accessValid,
     accessExpiresAt: accessExp || null,
     accountsBase: cfg.zoho.accountsBase,
-    needsReauth: hardInvalid || (Boolean(lastFailMsg) && /invalid_code|invalid.*grant|revoked/i.test(lastFailMsg || '')),
-    coolingDown,
-    coolDownSeconds: coolingDown ? Math.ceil((failUntil - Date.now()) / 1000) : 0,
+    needsReauth: !accessValid && (
+      hardInvalid
+      || (Boolean(lastFailMsg) && /invalid_code|invalid.*grant|revoked/i.test(lastFailMsg || ''))
+    ),
+    coolingDown: !accessValid && coolingDown,
+    coolDownSeconds: (!accessValid && coolingDown) ? Math.ceil((failUntil - Date.now()) / 1000) : 0,
     error: accessValid ? null : (lastFailMsg || (hasRefresh ? null : 'ZOHO_REFRESH_TOKEN not set')),
+    refreshBroken: Boolean(hardInvalid || (lastFailMsg && /invalid_code|invalid.*grant|revoked/i.test(lastFailMsg || ''))),
   };
 }

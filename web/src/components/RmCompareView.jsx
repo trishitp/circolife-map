@@ -107,51 +107,53 @@ export default function RmCompareView({ options = {}, onOpenWalk, onPlanRoute })
 
   return (
     <div className="activity-compare">
-      <div className="toolbar activity-toolbar">
-        <div className="activity-field activity-range-wrap">
-          <span className="activity-field-label">Range (IST)</span>
-          <div className="activity-range-presets" role="group" aria-label="Quick date range">
-            <button type="button" className="btn ghost sm" onClick={() => setPreset(7)}>7d</button>
-            <button type="button" className="btn ghost sm" onClick={() => setPreset(14)}>14d</button>
-            <button type="button" className="btn ghost sm" onClick={() => setPreset(31)}>31d</button>
+      <div className="page-controls">
+        <div className="toolbar activity-toolbar">
+          <div className="activity-field activity-range-wrap">
+            <span className="activity-field-label">Range (IST)</span>
+            <div className="activity-range-presets" role="group" aria-label="Quick date range">
+              <button type="button" className="btn ghost sm" onClick={() => setPreset(7)}>7d</button>
+              <button type="button" className="btn ghost sm" onClick={() => setPreset(14)}>14d</button>
+              <button type="button" className="btn ghost sm" onClick={() => setPreset(31)}>31d</button>
+            </div>
+          </div>
+          <div className="activity-field">
+            <label htmlFor="cmp-from">From</label>
+            <input id="cmp-from" className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="activity-field">
+            <label htmlFor="cmp-to">To</label>
+            <input id="cmp-to" className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+          <div className="activity-field">
+            <label htmlFor="cmp-sort">Sort by</label>
+            <select
+              id="cmp-sort"
+              className="input"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              {SORT_OPTS.map((o) => (
+                <option key={o.id} value={o.id}>{o.label}</option>
+              ))}
+            </select>
           </div>
         </div>
-        <div className="activity-field">
-          <label htmlFor="cmp-from">From</label>
-          <input id="cmp-from" className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div className="activity-field">
-          <label htmlFor="cmp-to">To</label>
-          <input id="cmp-to" className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-        <div className="activity-field">
-          <label htmlFor="cmp-sort">Sort by</label>
-          <select
-            id="cmp-sort"
-            className="input"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            {SORT_OPTS.map((o) => (
-              <option key={o.id} value={o.id}>{o.label}</option>
-            ))}
-          </select>
-        </div>
+        <PeopleFilters
+          options={options}
+          userStatus={userStatus}
+          onUserStatus={setUserStatus}
+          role={role}
+          onRole={setRole}
+          owner={owner}
+          onOwner={setOwner}
+          ownerQ={ownerQ}
+          onOwnerQ={setOwnerQ}
+          ownerMode="multi"
+          territory={territory}
+          onTerritory={setTerritory}
+        />
       </div>
-      <PeopleFilters
-        options={options}
-        userStatus={userStatus}
-        onUserStatus={setUserStatus}
-        role={role}
-        onRole={setRole}
-        owner={owner}
-        onOwner={setOwner}
-        ownerQ={ownerQ}
-        onOwnerQ={setOwnerQ}
-        ownerMode="multi"
-        territory={territory}
-        onTerritory={setTerritory}
-      />
 
       {error && <p className="banner err">{error}</p>}
       {loading && <p className="muted">Loading comparison…</p>}
@@ -201,15 +203,15 @@ export default function RmCompareView({ options = {}, onOpenWalk, onPlanRoute })
           <thead>
             <tr>
               <th>Field agent</th>
-              <th>Meetings</th>
-              <th>Check-in %</th>
-              <th>Missed</th>
-              <th>Late %</th>
-              <th>Days active</th>
-              <th>Avg / day</th>
-              <th>Path km</th>
+              <th className="num">Meetings</th>
+              <th className="num">Check-in %</th>
+              <th className="num">Missed</th>
+              <th className="num">Late %</th>
+              <th className="num">Days active</th>
+              <th className="num">Avg / day</th>
+              <th className="num">Path km</th>
               <th>Open day</th>
-              <th />
+              <th className="activity-actions-cell">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -233,13 +235,13 @@ export default function RmCompareView({ options = {}, onOpenWalk, onPlanRoute })
                 role="button"
               >
                 <td className="activity-owner">{row.owner}</td>
-                <td>{row.meetings}</td>
-                <td>{row.checkin_rate}%</td>
-                <td>{row.missed_checkin}</td>
-                <td>{row.late_rate}%</td>
-                <td>{row.days_active}</td>
-                <td>{row.avg_meetings_per_active_day}</td>
-                <td>{fmtKm(row.path_km)}</td>
+                <td className="num">{row.meetings}</td>
+                <td className="num">{row.checkin_rate}%</td>
+                <td className="num">{row.missed_checkin}</td>
+                <td className="num">{row.late_rate}%</td>
+                <td className="num">{row.days_active}</td>
+                <td className="num">{row.avg_meetings_per_active_day}</td>
+                <td className="num">{fmtKm(row.path_km)}</td>
                 <td className="activity-open-day">
                   <span>{row.open_day || row.busiest_day || '—'}</span>
                   {row.open_day_reason && (
@@ -248,7 +250,7 @@ export default function RmCompareView({ options = {}, onOpenWalk, onPlanRoute })
                     </span>
                   )}
                 </td>
-                <td className="activity-row-actions">
+                <td className="activity-row-actions activity-actions-cell">
                   <button
                     type="button"
                     className="btn ghost sm"

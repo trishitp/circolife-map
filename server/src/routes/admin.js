@@ -5,7 +5,13 @@ import { cfg } from '../config.js';
 import { runFullSync, runIncrementalSync, runRegeocode, runAssetsSync } from '../sync/sync.js';
 import { refreshTerritoryCentroids } from '../geocode/pipeline.js';
 import { rebuildDiscrepancies } from '../discrepancy/engine.js';
-import { exchangeAuthCode, getAccessToken, zohoAuthStatus } from '../zoho/analyticsClient.js';
+import {
+  clearZohoBackoff,
+  exchangeAuthCode,
+  getAccessToken,
+  installTokenBundle,
+  zohoAuthStatus,
+} from '../zoho/analyticsClient.js';
 import { requireAdminWrite } from '../auth.js';
 import { redactMacInText } from '../privacy/mac.js';
 import { usageSummary, saveRates } from '../usage/meter.js';
@@ -107,6 +113,7 @@ admin.get('/zoho/status', (_req, res) => {
 /** Force access-token refresh from ZOHO_REFRESH_TOKEN. */
 admin.post('/zoho/refresh', async (_req, res) => {
   try {
+    clearZohoBackoff();
     await getAccessToken({ force: true });
     res.json(zohoAuthStatus());
   } catch (e) {
@@ -119,15 +126,27 @@ admin.post('/zoho/refresh', async (_req, res) => {
 });
 
 /**
- * One-time re-auth: paste grant code from Zoho API console / OAuth consent.
- * Body: { code: "1000...." }
- * Saves new ZOHO_REFRESH_TOKEN to .env automatically.
+ * One-time re-auth. Accepts either:
+ * - { code: "<Self Client grant code>" } → exchange for tokens
+ * - { access_token, refresh_token, expires_in } or that JSON string in `code`
+ *   → install tokens directly (API Console "Generate" response)
+ * Saves ZOHO_REFRESH_TOKEN to .env automatically.
  */
 admin.post('/zoho/exchange-code', async (req, res) => {
   try {
-    const code = (req.body?.code || '').trim();
-    if (!code) return res.status(400).json({ error: 'body.code required' });
-    const r = await exchangeAuthCode(code);
+    const raw = (req.body?.code || '').trim();
+    let bundle = null;
+    if (req.body?.access_token || req.body?.refresh_token) {
+      bundle = req.body;
+    } else if (raw.startsWith('{')) {
+      try { bundle = JSON.parse(raw); } catch { /* treat as grant code */ }
+    }
+    if (bundle?.access_token || bundle?.refresh_token) {
+      const r = installTokenBundle(bundle);
+      return res.json({ ...r, ...zohoAuthStatus() });
+    }
+    if (!raw) return res.status(400).json({ error: 'body.code or token JSON required' });
+    const r = await exchangeAuthCode(raw);
     res.json({ ...r, ...zohoAuthStatus() });
   } catch (e) {
     res.status(502).json({ error: e.message, zoho: e.zoho || null, ...zohoAuthStatus() });

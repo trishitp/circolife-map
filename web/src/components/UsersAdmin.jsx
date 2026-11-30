@@ -40,14 +40,16 @@ export default function UsersAdmin({ me }) {
 
   return (
     <section className="soft-block">
-      <h2>Users</h2>
+      <div className="help-section-head">
+        <h2>Users</h2>
+      </div>
       <p className="muted">
         People appear here after they sign in with Zoho. Grant Admin to anyone who
         should manage sync and users. Emails listed in <code>ADMIN_EMAILS</code> always remain admin.
       </p>
       {error && <div className="banner err">{error}</div>}
 
-      <div className="table-wrap">
+      <div className="table-wrap activity-table-wrap">
         <table className="data-table compact">
           <thead>
             <tr>
@@ -65,7 +67,7 @@ export default function UsersAdmin({ me }) {
               <tr key={u.id}>
                 <td>
                   {u.email}
-                  {me?.id === u.id && <span className="badge" style={{ marginLeft: 6 }}>you</span>}
+                  {me?.id === u.id && <span className="badge you-badge">you</span>}
                 </td>
                 <td>{u.name}</td>
                 <td>{u.loginProvider === 'zoho' ? 'Zoho' : 'Local'}</td>

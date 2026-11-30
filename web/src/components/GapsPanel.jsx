@@ -69,16 +69,20 @@ export default function GapsPanel({ onFocusMap, initialSearch = '' }) {
     a.click();
   };
 
+  const filtersActive = Boolean(q || (reviewed && reviewed !== 'no') || layer);
+
   return (
     <div className="page-panel gaps-panel">
-      <header className="page-head">
+      <header className="page-head page-head--tight">
         <div>
           <h1>Gaps</h1>
-          <p>Records that cannot be placed on the map because address or location data is missing.</p>
+          <p>Records missing the address or location needed to plot on the map.</p>
         </div>
-        <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>
-          Export CSV
-        </button>
+        <div className="activity-head-actions">
+          <button type="button" className="btn ghost sm" onClick={exportCsv} disabled={!rows.length}>
+            Export CSV
+          </button>
+        </div>
       </header>
 
       {error && <div className="banner err">{error}</div>}
@@ -102,58 +106,65 @@ export default function GapsPanel({ onFocusMap, initialSearch = '' }) {
         </div>
       )}
 
-      {summary?.byReason?.length > 0 && (
-        <section className="soft-block">
-          <h2>Why they cannot be plotted</h2>
-          <ul className="reason-list">
-            {summary.byReason.slice(0, 8).map((r) => (
-              <li key={`${r.layer}-${r.reason}`}>
-                <span className="layer-chip">{LAYER_LABEL[r.layer] || r.layer}</span>
-                <span className="reason-text">{r.reason}</span>
-                <strong>{r.n.toLocaleString('en-IN')}</strong>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {summary?.softGaps?.length > 0 && (
-        <section className="soft-block">
-          <h2>Plotted with weak precision</h2>
-          <p className="muted">Pincode, approximate, territory, or inherited locations — useful for area view, not a street address.</p>
-          <div className="chip-row">
-            {summary.softGaps.map((s) => (
-              <span key={`${s.layer}-${s.precision}`} className="chip static">
-                {LAYER_LABEL[s.layer]} · {s.precision}: {s.n.toLocaleString('en-IN')}
-              </span>
-            ))}
+      <div className="page-controls">
+        <div className="toolbar activity-toolbar">
+          <div className="activity-field activity-field--grow">
+            <label className="activity-field-label" htmlFor="gaps-search">Search</label>
+            <input
+              id="gaps-search"
+              className="input"
+              placeholder="Name, owner, territory, or ID"
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setOffset(0); }}
+            />
           </div>
-        </section>
-      )}
+          <div className="activity-field">
+            <label className="activity-field-label" htmlFor="gaps-reviewed">Review</label>
+            <select
+              id="gaps-reviewed"
+              className="input"
+              value={reviewed}
+              onChange={(e) => { setReviewed(e.target.value); setOffset(0); }}
+            >
+              <option value="">All</option>
+              <option value="no">Unreviewed</option>
+              <option value="yes">Reviewed</option>
+            </select>
+          </div>
+          <button type="button" className="btn ghost sm" onClick={() => loadRows()} disabled={loading}>
+            {loading ? 'Loading…' : 'Refresh'}
+          </button>
+        </div>
 
-      <div className="toolbar">
-        <input
-          className="input"
-          placeholder="Search name, owner, territory, or ID"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setOffset(0); }}
-        />
-        <select
-          className="input"
-          value={reviewed}
-          onChange={(e) => { setReviewed(e.target.value); setOffset(0); }}
-        >
-          <option value="">All review states</option>
-          <option value="no">Unreviewed</option>
-          <option value="yes">Reviewed</option>
-        </select>
-        <button type="button" className="btn ghost" onClick={() => loadRows()} disabled={loading}>
-          {loading ? 'Loading…' : 'Refresh'}
-        </button>
+        {(summary?.byReason?.length > 0 || summary?.softGaps?.length > 0) && (
+          <details className="routes-advanced-tools">
+            <summary>Why & weak precision{filtersActive ? ' · filters on' : ''}</summary>
+            {summary?.byReason?.length > 0 && (
+              <ul className="reason-list page-controls-insight">
+                {summary.byReason.slice(0, 8).map((r) => (
+                  <li key={`${r.layer}-${r.reason}`}>
+                    <span className="layer-chip">{LAYER_LABEL[r.layer] || r.layer}</span>
+                    <span className="reason-text">{r.reason}</span>
+                    <strong>{r.n.toLocaleString('en-IN')}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {summary?.softGaps?.length > 0 && (
+              <div className="chip-row page-controls-insight">
+                {summary.softGaps.map((s) => (
+                  <span key={`${s.layer}-${s.precision}`} className="chip static">
+                    {LAYER_LABEL[s.layer]} · {s.precision}: {s.n.toLocaleString('en-IN')}
+                  </span>
+                ))}
+              </div>
+            )}
+          </details>
+        )}
       </div>
 
-      <div className="table-wrap">
-        <table className="data-table">
+      <div className={`soft-block activity-table-wrap ${loading ? 'is-loading' : ''}`}>
+        <table className="data-table activity-table">
           <thead>
             <tr>
               <th>Layer</th>
@@ -215,17 +226,74 @@ export default function GapsPanel({ onFocusMap, initialSearch = '' }) {
             )}
           </tbody>
         </table>
+
+        <div className="activity-mobile-list" aria-hidden={false}>
+          {rows.map((r) => (
+            <article key={`m-${r.layer}-${r.source_id}`} className="activity-mobile-card">
+              <div className="activity-mobile-card-head">
+                <span className={`layer-chip ${r.layer}`}>{LAYER_LABEL[r.layer]}</span>
+                <strong>{r.title || r.source_id}</strong>
+              </div>
+              <p className="muted">{r.reason}</p>
+              <p className="muted">
+                {[r.owner_name, r.territory, r.pincode].filter(Boolean).join(' · ') || '—'}
+              </p>
+              <div className="activity-mobile-card-acts">
+                {r.crm_url && (
+                  <a href={r.crm_url} target="_blank" rel="noreferrer" className="btn ghost sm">CRM</a>
+                )}
+                {onFocusMap && (r.territory || r.source_id) && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    onClick={() => onFocusMap({
+                      territory: r.territory,
+                      layer: r.layer,
+                      sourceId: r.source_id,
+                    })}
+                  >
+                    Map
+                  </button>
+                )}
+                {!r.reviewed_at && (
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    onClick={async () => {
+                      await markGapReviewed(r.layer, r.source_id);
+                      loadRows();
+                      loadSummary();
+                    }}
+                  >
+                    Review
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+          {!rows.length && !loading && (
+            <p className="empty muted">No gaps match these filters.</p>
+          )}
+        </div>
       </div>
 
       <div className="pager">
         <span>{total.toLocaleString('en-IN')} records</span>
         <div className="pager-btns">
-          <button type="button" className="btn ghost" disabled={offset <= 0}
+          <button type="button" className="btn ghost sm" disabled={offset <= 0}
             onClick={() => setOffset(Math.max(0, offset - limit))}>Prev</button>
-          <button type="button" className="btn ghost" disabled={offset + limit >= total}
+          <button type="button" className="btn ghost sm" disabled={offset + limit >= total}
             onClick={() => setOffset(offset + limit)}>Next</button>
         </div>
       </div>
+
+      <details className="activity-footnote-wrap">
+        <summary className="activity-footnote-toggle">How gaps work</summary>
+        <p className="muted">
+          Unplottable rows lack coordinates and a usable address. Soft gaps have a weak
+          precision (pincode/territory). Export covers the current page of results.
+        </p>
+      </details>
     </div>
   );
 }
