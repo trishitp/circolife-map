@@ -3870,6 +3870,27 @@ a.login-btn {
 @media (max-width: 960px) {
   .walk-layout { grid-template-columns: 1fr; min-height: 0; }
 }
+.walk-pin {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+  filter: drop-shadow(0 2px 4px rgba(46, 31, 64, 0.25));
+}
+.walk-pin.is-selected {
+  filter: drop-shadow(0 2px 8px rgba(161, 73, 150, 0.45));
+  z-index: 2;
+}
+.walk-traveler {
+  display: none;
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(161, 73, 150, 0.35));
+}
+.walk-traveler.is-visible { display: block; }
 .walk-map-wrap {
   padding: 0;
   overflow: hidden;
